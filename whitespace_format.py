@@ -959,7 +959,7 @@ def parse_command_line() -> argparse.Namespace:
         parsed_arguments.normalize_empty_files = parsed_arguments.normalize_whitespace_only_files
 
     if parsed_arguments.remove_new_line_marker_from_end_of_file:
-        parsed_arguments.remove_empty_lines = True
+        parsed_arguments.remove_trailing_empty_lines = True
 
     return parsed_arguments
 
