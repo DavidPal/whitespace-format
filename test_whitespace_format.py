@@ -1323,6 +1323,34 @@ class TestWhitespaceFormat(unittest.TestCase):
             ),
         )
 
+    def test_format_file_content__opinionated_options__whitespace_only_last_line(self) -> None:
+        """Tests the opinionated options from README.md on a file with whitespace-only last line.
+
+        The new line marker before the last line must be preserved,
+        and formatting the file a second time must have no effect.
+        """
+        parsed_arguments = argparse.Namespace(
+            add_new_line_marker_at_end_of_file=True,
+            new_line_marker="linux",
+            normalize_empty_files="empty",
+            normalize_new_line_markers=True,
+            normalize_non_standard_whitespace="ignore",
+            normalize_whitespace_only_files="empty",
+            remove_new_line_marker_from_end_of_file=False,
+            remove_leading_empty_lines=True,
+            remove_trailing_empty_lines=True,
+            remove_trailing_whitespace=True,
+            replace_tabs_with_spaces=-1,
+        )
+        self.assertEqual(
+            ("hello\n", [Change(ChangeType.REMOVED_TRAILING_WHITESPACE, 2)]),
+            whitespace_format.format_file_content("hello\n    ", parsed_arguments),
+        )
+        self.assertEqual(
+            ("hello\n", []),
+            whitespace_format.format_file_content("hello\n", parsed_arguments),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
