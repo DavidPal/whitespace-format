@@ -4,6 +4,7 @@ import argparse
 import re
 import unittest
 from typing import Optional
+from unittest import mock
 
 import whitespace_format
 from whitespace_format import Change
@@ -1350,6 +1351,18 @@ class TestWhitespaceFormat(unittest.TestCase):
             ("hello\n", []),
             whitespace_format.format_file_content("hello\n", parsed_arguments),
         )
+
+    def test_parse_command_line__remove_new_line_marker_implies_remove_trailing_empty_lines(
+        self,
+    ) -> None:
+        """Tests parse_command_line() function."""
+        with mock.patch(
+            "sys.argv",
+            ["whitespace-format", "--remove-new-line-marker-from-end-of-file", "foo.txt"],
+        ):
+            parsed_arguments = whitespace_format.parse_command_line()
+        self.assertTrue(parsed_arguments.remove_new_line_marker_from_end_of_file)
+        self.assertTrue(parsed_arguments.remove_trailing_empty_lines)
 
 
 if __name__ == "__main__":
