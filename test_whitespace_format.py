@@ -1004,6 +1004,31 @@ class TestWhitespaceFormat(unittest.TestCase):
             ),
         )
 
+    def test_format_file_content__remove_trailing_whitespace_6(self) -> None:
+        """Tests that the new line marker before a whitespace-only last line is preserved."""
+        self.assertEqual(
+            (
+                "hello\n",
+                [Change(ChangeType.REMOVED_TRAILING_WHITESPACE, 2)],
+            ),
+            whitespace_format.format_file_content(
+                "hello\n    ",
+                argparse.Namespace(
+                    add_new_line_marker_at_end_of_file=False,
+                    new_line_marker="auto",
+                    normalize_empty_files="ignore",
+                    normalize_new_line_markers=False,
+                    normalize_non_standard_whitespace="ignore",
+                    normalize_whitespace_only_files="ignore",
+                    remove_new_line_marker_from_end_of_file=False,
+                    remove_leading_empty_lines=False,
+                    remove_trailing_empty_lines=False,
+                    remove_trailing_whitespace=True,
+                    replace_tabs_with_spaces=-1,
+                ),
+            ),
+        )
+
     def test_format_file_content__remove_trailing_whitespace_and_normalize_non_standard_whitespace_1(
         self,
     ) -> None:

@@ -563,7 +563,9 @@ def format_file_content(
         and last_non_whitespace < len(output)
     ):
         changes.append(Change(ChangeType.REMOVED_TRAILING_WHITESPACE, line_number))
-        output = output[:last_non_whitespace]
+        # Do not remove anything before the beginning of the last line. If the last line
+        # consists of only whitespace, the last non-whitespace character is on an earlier line.
+        output = output[: max(last_non_whitespace, last_end_of_line_including_eol_marker)]
 
     # If there were any leading empty lines removed, report it.
     if number_of_empty_leading_lines_removed:
