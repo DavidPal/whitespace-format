@@ -304,7 +304,7 @@ def read_file_content(file_name: str, encoding: str) -> str:
 def write_file(file_name: str, file_content: str, encoding: str) -> None:
     """Writes data to a file."""
     try:
-        with open(file_name, "w", encoding=encoding) as file:
+        with open(file_name, "w", encoding=encoding, newline="") as file:
             file.write(file_content)
     except IOError as exception:
         die(4, f"Cannot write to file '{file_name}': {exception}")
