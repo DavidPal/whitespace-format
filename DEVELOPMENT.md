@@ -147,6 +147,8 @@ git push origin X.Y.Z
 ```
 where `X.Y.Z` is the version in `pyproject.toml` file.
 
+## Manual release
+
 Then, build the package and push it to [pypi](https://pypi.org/) with the
 following commands:
 ```shell
