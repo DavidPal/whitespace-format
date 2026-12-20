@@ -209,7 +209,7 @@ class Change:
             if check_only:
                 return (
                     f"Non-standard whitespace character '{escape_chars(self.changed_from)}' "
-                    f"needs to replaced a by space."
+                    f"needs to be replaced by a space."
                 )
             return (
                 f"Non-standard whitespace character '{escape_chars(self.changed_from)}' "
@@ -547,7 +547,7 @@ def format_file_content(
                         "",
                     ),
                 )
-            else:  # parsed_arguments.normalize_non_standard_whitespace == "remove"
+            else:  # parsed_arguments.normalize_non_standard_whitespace == "ignore"
                 output += file_content[i]
         else:
             output += file_content[i]
@@ -677,7 +677,7 @@ def reformat_files(file_names: List[str], parsed_arguments: argparse.Namespace) 
         if num_changed_files > 0:
             message += f"[BOLD][BLUE]{num_changed_files} file(s) "
             message += "[WHITE]changed,[RESET_ALL] "
-        message += f"[BLUE]{len(file_names) - num_changed_files} files(s) "
+        message += f"[BLUE]{len(file_names) - num_changed_files} file(s) "
         message += "[WHITE]left unchanged.[RESET_ALL]"
         color_print(message, parsed_arguments)
 
@@ -891,8 +891,8 @@ def parse_command_line() -> argparse.Namespace:
             "ignore: Leave empty files unchanged. "
             "empty: Same as ignore. "
             "one-line: Replace each empty file with a single empty line with an end of line marker. "
-            "If --whitespace-only-files is set to 'empty', "
-            "the same value is used for --empty-files. "
+            "If --normalize-whitespace-only-files is set to 'empty', "
+            "the same value is used for --normalize-empty-files."
         ),
         required=False,
         default="ignore",
@@ -905,8 +905,8 @@ def parse_command_line() -> argparse.Namespace:
             "ignore: Leave whitespace files unchanged. "
             "empty: Replace each whitespace file with an empty file. "
             "one-line: Replace each whitespace file with a single empty line with an end of line marker. "
-            "If --whitespace-only-files is set to 'empty', "
-            "the same value is used for --empty-files. "
+            "If --normalize-whitespace-only-files is set to 'empty', "
+            "the same value is used for --normalize-empty-files."
         ),
         required=False,
         default="ignore",
@@ -931,7 +931,7 @@ def parse_command_line() -> argparse.Namespace:
             "Replace or remove non-standard whitespace characters '\\v' and '\\f' in each file. "
             "ignore: Leave '\\v' and '\\f' as is. "
             "remove: Remove all occurrences of '\\v' and '\\f'. "
-            "replace: Replace each occurrence of '\\v' and '\\f' with a single space. "
+            "replace: Replace each occurrence of '\\v' and '\\f' with a single space."
         ),
         required=False,
         default="ignore",
