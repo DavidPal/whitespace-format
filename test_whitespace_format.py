@@ -1,6 +1,7 @@
 """Unit tests for the whitespace_format module."""
 
 import argparse
+import pathlib
 import re
 import unittest
 from typing import Optional
@@ -70,25 +71,25 @@ class TestWhitespaceFormat(unittest.TestCase):
         """Tests find_all_files_recursively() function."""
         self.assertEqual(
             [
-                ".github/workflows/build.yaml",
-                ".github/workflows/publish-to-pypi.yaml",
-                ".github/workflows/publish-to-test-pypi.yaml",
+                str(pathlib.Path(".github/workflows/build.yaml")),
+                str(pathlib.Path(".github/workflows/publish-to-pypi.yaml")),
+                str(pathlib.Path(".github/workflows/publish-to-test-pypi.yaml")),
             ],
             whitespace_format.find_all_files_recursively(".github", False),
         )
         self.assertEqual(
             [
-                ".github/workflows/build.yaml",
-                ".github/workflows/publish-to-pypi.yaml",
-                ".github/workflows/publish-to-test-pypi.yaml",
+                str(pathlib.Path(".github/workflows/build.yaml")),
+                str(pathlib.Path(".github/workflows/publish-to-pypi.yaml")),
+                str(pathlib.Path(".github/workflows/publish-to-test-pypi.yaml")),
             ],
             whitespace_format.find_all_files_recursively(".github/", True),
         )
         self.assertEqual(
             [
-                ".github/../test_data/linux-end-of-line-markers.txt",
-                ".github/../test_data/mac-end-of-line-markers.txt",
-                ".github/../test_data/windows-end-of-line-markers.txt",
+                str(pathlib.Path(".github/../test_data/linux-end-of-line-markers.txt")),
+                str(pathlib.Path(".github/../test_data/mac-end-of-line-markers.txt")),
+                str(pathlib.Path(".github/../test_data/windows-end-of-line-markers.txt")),
             ],
             whitespace_format.find_all_files_recursively(".github/../test_data/", True),
         )
