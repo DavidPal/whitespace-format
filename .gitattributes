@@ -1,0 +1,2 @@
+# Never convert new line markers. Check out files exactly as they are committed.
+* -text
