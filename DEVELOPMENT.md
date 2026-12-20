@@ -19,7 +19,7 @@ After installing `direnv`, you need to add a line to `~/.bashrc` file or
 ```shell
 eval "$(direnv hook bash)"
 ```
-If you are using Zsh, add the following line to `~/.bashrc`
+If you are using Zsh, add the following line to `~/.zshrc`
 ```shell
 eval "$(direnv hook zsh)"
 ```
@@ -57,9 +57,9 @@ make clean lint test coverage
 
 Each make target runs different checks:
 - `clean` deletes temporary files
-- `check-lock-file` runs [uv](https://python-poetry.org/docs/) and checks that `uv.lock` file is in sync with `pyproject.toml`
+- `check-lock-file` runs [uv](https://docs.astral.sh/uv/) and checks that `uv.lock` file is in sync with `pyproject.toml`
 - `whitespace-format-check` runs [whitespace-format](https://github.com/DavidPal/whitespace-format) checker on all files
-- `ruff-format-check` runs [ruff](https://github.com/psf/black/) code format checker on `*.py` files
+- `ruff-format-check` runs [ruff](https://docs.astral.sh/ruff/) code format checker on `*.py` files
 - `pydocstyle` runs [pydocstyle](http://www.pydocstyle.org/) docstring checker on `*.py` files
 - `ruff` runs [ruff](https://docs.astral.sh/ruff/) code checker on `*.py` files
 - `flake8` runs [flake8](https://flake8.pycqa.org/) code style checker on `*.py` files
