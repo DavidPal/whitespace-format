@@ -810,7 +810,7 @@ def parse_command_line() -> argparse.Namespace:
         help=(
             "Specifies what new line marker to use in the formatted output file. "
             "auto: Use new line marker that is the most common in each individual file. "
-            "If no new line marker is present in the file, Linux '\\n' is used."
+            "If no new line marker is present in the file, Linux '\\n' is used. "
             "linux: Use Linux new line marker '\\n'. "
             "mac: Use Mac new line marker '\\r'. "
             "windows: Use Windows new line marker '\\r\\n'."
