@@ -22,6 +22,10 @@ jobs:
         os: ["ubuntu-latest", "windows-latest"]
         python-version: ["3.8", "3.9", "3.10", "3.11"]
 
+    env:
+      # Print in UTF-8 on Windows. The default encoding cannot represent characters such as '✔'.
+      PYTHONUTF8: "1"
+
     defaults:
       run:
         # Use the same shell on all operating systems. The default on Windows is PowerShell.
