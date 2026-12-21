@@ -1,4 +1,6 @@
-# Installing development tools
+# Development instructions
+
+## Installing development tools
 
 Install [`uv`](https://docs.astral.sh/uv/) and [`direnv`](https://direnv.net/).
 
@@ -16,20 +18,21 @@ sudo apt install direnv
 
 After installing `direnv`, you need to add a line to the `~/.bashrc` file or
 the `~/.zshrc` file. If you are using Bash, add the following line to
-`~/.bashrc`
+`~/.bashrc`:
 ```shell
 eval "$(direnv hook bash)"
 ```
-If you are using Zsh, add the following line to `~/.zshrc`
+If you are using Zsh, add the following line to `~/.zshrc`:
 ```shell
 eval "$(direnv hook zsh)"
 ```
 Restart the terminal for the changes to take effect. For more details, please
 see the [direnv documentation](https://direnv.net/docs/hook.html).
 
-# One-time setup
+## One-time setup
 
-Change your current working directory to the root of the project and run the command
+Change your current working directory to the root of the project and run the
+command:
 ```shell
 direnv allow
 ```
@@ -41,7 +44,7 @@ packages.
 
 The virtual environment is created in the `.venv/` subdirectory.
 
-# Running unit tests and code checks
+## Running unit tests and code checks
 
 If you make a code change, run unit tests and code checks with the command:
 ```shell
@@ -77,28 +80,28 @@ You can automatically format code with the command:
 make whitespace-format ruff-format ruff-fix
 ```
 
-# Managing the virtual environment
+## Managing the virtual environment
 
-You can delete the virtual environment by running the command
+You can delete the virtual environment by running the command:
 ```shell
 make delete-environment
 ```
-You can re-create the virtual environment by running the command
+You can re-create the virtual environment by running the command:
 ```shell
 make create-environment
 ```
-You can install all necessary Python packages by running the command
+You can install all necessary Python packages by running the command:
 ```shell
 make install-dependencies
 ```
 You can see the list of packages installed in your virtual environment by
-running the command
+running the command:
 ```shell
 uv pip list
 ```
 
 If your Python virtual environment becomes broken or polluted with unnecessary
-packages, delete it, recreate it from scratch, and install dependencies afresh
+packages, delete it, re-create it from scratch, and install dependencies afresh
 with the following commands:
 ```shell
 make delete-environment
@@ -106,7 +109,7 @@ make create-environment
 make install-dependencies
 ```
 
-# Modifying dependencies
+## Modifying dependencies
 
 The list of Python packages that this project depends on is specified in the
 [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock) files. The file
@@ -123,29 +126,29 @@ Install a new production dependency with the command:
 uv add <some_python_library>
 ```
 
-## Manual modification of [`pyproject.toml`](pyproject.toml)
+### Manual modification of [`pyproject.toml`](pyproject.toml)
 
-Instead of using `uv add` command, you can edit the
+Instead of using the `uv add` command, you can edit the
 [`pyproject.toml`](pyproject.toml) file. Then, regenerate the `uv.lock` file
 with the command:
 ```shell
 uv lock
 ```
 
-## Upgrading packages
+### Upgrading packages
 
-Run the command
+Run the command:
 ```shell
 uv lock --upgrade
 ```
-The command regenerates `uv.lock` file.
+The command regenerates the `uv.lock` file.
 
-# Releases
+## Releases
 
 Modify the project version in the `pyproject.toml` and `whitespace_format.py`
-files. Merge the change to GitHub's main branch.
+files. Merge the change into the main branch on GitHub.
 
-## Release via GitHub
+### Release via GitHub
 
 Create and push a git tag with the following commands:
 ```shell
@@ -155,9 +158,11 @@ git push origin X.Y.Z
 ```
 where `X.Y.Z` is the version in the `pyproject.toml` file.
 
-In the GitHub UI, trigger workflows to publish to Test PyPI and PyPI.
+Pushing the tag creates GitHub workflows that publish the package to Test PyPI
+and PyPI.  However, you will need to review and approve them manually in GitHub
+UI.
 
-## Manual release
+### Manual release
 
 Build the package and push it to [Test PyPI](https://test.pypi.org) and
 [PyPI](https://pypi.org/) with the following commands:
