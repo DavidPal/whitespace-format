@@ -63,8 +63,8 @@ If any of the files needs to be formatted, the command exits with a non-zero
 exit code. The command prints a list of the changes that need to be made to
 each file. The command can be used as a validation step before checking the
 source files into a version control system (e.g., as a pre-commit or a
-pre-submit check), or as a test running before the code is merged into the main
-branch.
+pre-submit check), or as a test that runs before the code is merged into the
+main branch.
 
 ### Options
 
@@ -76,7 +76,7 @@ formatted and what changes need to be made to each file. If one or more files
 need to be formatted, a non-zero exit code is returned.
 * `--follow-symlinks` -- Follow symbolic links when searching for files.
 * `--exclude=REGEX` -- Regular expression that specifies which files to
-exclude. The regular expression is evaluated on the path of each file.  For
+exclude. The regular expression is evaluated on the path of each file. For
 example, `--exclude="(\.jpeg|\.png)$"` excludes files with `.jpeg` or `.png`
 extensions. As another example, `--exclude="^tmp/"` excludes all files in the
 top-level `tmp/` directory and its subdirectories; however, files in
@@ -204,7 +204,7 @@ If `--check-only` is used, a combination of non-default options is recommended
 presence of tabs and non-standard whitespace characters. However, Makefiles and
 TSV files must be explicitly excluded using the `--exclude` option.
 
-However, without `--check-only`, there is no simple universal recommendation
+Without `--check-only`, however, there is no simple universal recommendation
 for all text files. First, in Makefiles and TSV files, tabs are required.
 Second, even in programming languages and text data formats where tabs can be
 avoided (e.g., Python, Java, C/C++), their replacement depends on the context.
