@@ -76,11 +76,11 @@ formatted and what changes need to be made to each file. If one or more files
 need to be formatted, a non-zero exit code is returned.
 * `--follow-symlinks` -- Follow symbolic links when searching for files.
 * `--exclude=REGEX` -- Regular expression that specifies which files to
-exclude. The regular expression is evaluated on the path of each file.
-For example, `--exclude="(\.jpeg|\.png)$"` excludes files with `.jpeg` or `.png`
-extension. As another example, `--exclude="^tmp/"` excludes all files in the
-top-level `tmp/` directory and its subdirectories; however, files in `data/tmp/`
-will not be excluded.
+exclude. The regular expression is evaluated on the path of each file.  For
+example, `--exclude="(\.jpeg|\.png)$"` excludes files with `.jpeg` or `.png`
+extensions. As another example, `--exclude="^tmp/"` excludes all files in the
+top-level `tmp/` directory and its subdirectories; however, files in
+`data/tmp/` will not be excluded.
 * `--color` -- Print messages in color.
 * `--verbose` -- Print more messages than usual.
 * `--quiet` -- Do not print any messages, except for fatal errors.
@@ -92,12 +92,12 @@ https://docs.python.org/3/library/codecs.html#standard-encodings
 
 * `--new-line-marker=MARKER` -- Specifies what new line marker to use in the
 formatted output file. `MARKER` must be one of the following:
-  * `auto` -- Use new line marker that is most common in each individual file.
-  If no new line marker is present in the file, Linux `\n` is used.
-  This is the default option.
-  * `linux` -- Use Linux new line marker `\n`.
-  * `mac` -- Use Mac new line marker `\r`.
-  * `windows` -- Use Windows new line marker `\r\n`.
+  * `auto` -- Use the new line marker that is most common in each individual
+  file. If no new line marker is present in the file, Linux `\n` is used. This
+  is the default option.
+  * `linux` -- Use the Linux new line marker `\n`.
+  * `mac` -- Use the Mac new line marker `\r`.
+  * `windows` -- Use the Windows new line marker `\r\n`.
 * `--normalize-new-line-markers` -- Make new line markers consistent in each
 file by replacing `\r\n`, `\n`, and `\r` with a consistent new line marker. The
 new line marker in the output is specified by the `--new-line-marker` option.
@@ -108,7 +108,7 @@ each file if it is missing.
 * `--remove-new-line-marker-from-end-of-file` -- Remove all new line marker(s)
 from the end of each file. Due to idempotence, all empty lines at the end of
 the file are removed. In other words,
-`--remove-new-line-marker-from-end-of-file` implies
+`--remove-new-line-marker-from-end-of-file` implies the
 `--remove-trailing-empty-lines` option. The option
 `--remove-new-line-marker-from-end-of-file` conflicts with the
 `--add-new-line-marker-at-end-of-file` option.
@@ -152,15 +152,15 @@ where `MODE` is one of the following:
 marker.
 
 Depending on the mode, an empty file or a whitespace-only file will be either
-ignored, replaced by a zero-byte file, or replaced by a file consisting of the
+ignored, replaced by a zero-byte file, or replaced by a file consisting of a
 single new line marker.
 
 The options `--normalize-empty-files=ignore` and `--normalize-empty-files=empty`
 are identical.
 
 If `--normalize-whitespace-only-files` is set to `empty`,
-`--normalize-empty-files` is set to `empty` as well. In other words,
-combination `--normalize-whitespace-only-files=empty` and
+`--normalize-empty-files` is set to `empty` as well. In other words, the
+combination of `--normalize-whitespace-only-files=empty` and
 `--normalize-empty-files=one-line` is not allowed, since it would lead to
 behavior that is not idempotent.
 
