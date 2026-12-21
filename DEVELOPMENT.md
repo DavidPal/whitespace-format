@@ -158,9 +158,9 @@ git push origin X.Y.Z
 ```
 where `X.Y.Z` is the version in the `pyproject.toml` file.
 
-Pushing the tag creates GitHub workflows that publish the package to Test PyPI
-and PyPI.  However, you will need to review and approve them manually in GitHub
-UI.
+Pushing the tag triggers GitHub workflows that publish the package to Test PyPI
+and PyPI. However, you will need to review and approve them manually in the
+GitHub UI.
 
 ### Manual release
 
