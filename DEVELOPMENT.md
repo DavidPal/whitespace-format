@@ -64,8 +64,6 @@ Each make target runs different checks:
   all files
 - `ruff-format-check` runs [ruff](https://docs.astral.sh/ruff/) code format
   checker on `*.py` files
-- `pydocstyle` runs [pydocstyle](https://github.com/PyCQA/pydocstyle) docstring
-  checker on `*.py` files
 - `ruff` runs [ruff](https://docs.astral.sh/ruff/) code checker on `*.py` files
 - `flake8` runs [flake8](https://flake8.pycqa.org/) code style checker on
   `*.py` files
