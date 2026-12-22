@@ -6,7 +6,6 @@ NON_TEXT_FILES_REGEX = '\.pyc$$|\.git[/\\]|\.idea[/\\]|^\.venv[/\\]|^test_data[/
 	whitespace-format \
 	ruff-format-check \
 	ruff-format \
-	pydocstyle \
 	ruff \
 	ruff-fix \
 	flake8 \
@@ -62,10 +61,6 @@ ruff-format:
 	# Reformat code.
 	ruff format $(SOURCE_FILES)
 
-pydocstyle:
-	# Check docstrings
-	pydocstyle --verbose --explain --source --count $(SOURCE_FILES)
-
 ruff:
 	# Check code style with ruff.
 	ruff check ./
@@ -86,7 +81,7 @@ mypy:
 	# Check type hints.
 	mypy --exclude ".*_pb2.py$$|.*_rpc.py$$|.*_twirp.py$$" $(SOURCE_FILES)
 
-lint: check-lock-file whitespace-format-check ruff-format-check pydocstyle ruff flake8 pylint mypy
+lint: check-lock-file whitespace-format-check ruff-format-check ruff flake8 pylint mypy
 
 test:
 	# Run unit tests.
