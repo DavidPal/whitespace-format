@@ -3,6 +3,7 @@
 import argparse
 import pathlib
 import re
+import tempfile
 import unittest
 from typing import Optional
 from unittest import mock
@@ -66,6 +67,17 @@ class TestWhitespaceFormat(unittest.TestCase):
             "utf-8",
         )
         self.assertEqual(file_content, file_content.strip() + "\r")
+
+    def test_write_file(self) -> None:
+        """Tests that write_file() encodes text, preserves new line markers and overwrites."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "file.txt"
+            for file_content in ["linux\n\nwindows\r\nmac\r", "\u017elu\u0165\n", ""]:
+                for encoding in ["utf-8", "utf-16-le", "iso-8859-2"]:
+                    with self.subTest(file_content=file_content, encoding=encoding):
+                        path.write_bytes(b"old content that is longer than the new content")
+                        whitespace_format.write_file(str(path), file_content, encoding)
+                        self.assertEqual(path.read_bytes(), file_content.encode(encoding))
 
     def test_find_all_files_recursively(self) -> None:
         """Tests find_all_files_recursively() function."""
