@@ -1,6 +1,6 @@
 [project]
 name = "whitespace-format"
-version = "0.0.17"
+version = "0.0.18"
 description = "Linter and formatter of whitespace in source code files and text files"
 authors = [{ name = "David Pal", email = "davidko.pal@gmail.com" }]
 readme = "README.md"
