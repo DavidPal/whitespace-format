@@ -327,21 +327,10 @@ def find_most_common_new_line_marker(text: str) -> str:
     Returns:
         Either '\n', or '\r\n' or '\r'.
     """
-    linux_count = 0
-    mac_count = 0
-    windows_count = 0
-    i = 0
-
-    while i < len(text):
-        if text[i] == CARRIAGE_RETURN:
-            if i < len(text) - 1 and text[i + 1] == LINE_FEED:
-                windows_count += 1
-                i += 1
-            else:
-                mac_count += 1
-        elif text[i] == LINE_FEED:
-            linux_count += 1
-        i += 1
+    # Every Windows new line marker contains one '\r' and one '\n'.
+    windows_count = text.count("\r\n")
+    mac_count = text.count(CARRIAGE_RETURN) - windows_count
+    linux_count = text.count(LINE_FEED) - windows_count
 
     if mac_count > windows_count and mac_count > linux_count:
         return "\r"
@@ -367,10 +356,10 @@ def format_file_content(
     Returns:
         A pair consisting of the formatted file content and a list of changes.
     """
+    # Scan the file for the most common new line marker only if the marker is not specified.
     output_new_line_marker = NEW_LINE_MARKERS.get(
         parsed_arguments.new_line_marker,
-        find_most_common_new_line_marker(file_content),
-    )
+    ) or find_most_common_new_line_marker(file_content)
 
     # Handle an empty file.
     if not file_content:
@@ -425,8 +414,9 @@ def format_file_content(
     # Line number of the last non-empty line.
     last_non_empty_line_number = 0
 
-    # Formatted output.
-    output = ""
+    # Formatted output. It is a list of individual characters, so that removing characters
+    # from its end does not copy the rest of the output.
+    output: List[str] = []
 
     while i < len(file_content):
         if file_content[i] in {CARRIAGE_RETURN, LINE_FEED}:
@@ -458,7 +448,7 @@ def format_file_content(
                 changes.append(
                     Change(ChangeType.REMOVED_TRAILING_WHITESPACE, line_number),
                 )
-                output = output[:last_non_whitespace_on_current_line]
+                del output[last_non_whitespace_on_current_line:]
 
             # Determine if the last line is empty.
             is_empty_line: bool = last_end_of_line_including_eol_marker == len(output)
@@ -488,9 +478,9 @@ def format_file_content(
                             output_new_line_marker,
                         ),
                     )
-                    output += output_new_line_marker
+                    output.extend(output_new_line_marker)
                 else:
-                    output += new_line_marker
+                    output.extend(new_line_marker)
 
                 last_end_of_line_including_eol_marker = len(output)
 
@@ -508,11 +498,11 @@ def format_file_content(
             line_number += 1
 
         elif file_content[i] == SPACE:
-            output += file_content[i]
+            output.append(file_content[i])
 
         elif file_content[i] == TAB:
             if parsed_arguments.replace_tabs_with_spaces < 0:
-                output += file_content[i]
+                output.append(file_content[i])
             elif parsed_arguments.replace_tabs_with_spaces > 0:
                 changes.append(
                     Change(
@@ -522,14 +512,14 @@ def format_file_content(
                         parsed_arguments.replace_tabs_with_spaces * " ",
                     ),
                 )
-                output += SPACE * parsed_arguments.replace_tabs_with_spaces
+                output.extend(SPACE * parsed_arguments.replace_tabs_with_spaces)
             else:
                 # Remove the tab character.
                 changes.append(Change(ChangeType.REMOVED_TAB, line_number))
 
         elif file_content[i] in {VERTICAL_TAB, FORM_FEED}:
             if parsed_arguments.normalize_non_standard_whitespace == "replace":
-                output += SPACE
+                output.append(SPACE)
                 changes.append(
                     Change(
                         ChangeType.REPLACED_NONSTANDARD_WHITESPACE,
@@ -548,9 +538,9 @@ def format_file_content(
                     ),
                 )
             else:  # parsed_arguments.normalize_non_standard_whitespace == "ignore"
-                output += file_content[i]
+                output.append(file_content[i])
         else:
-            output += file_content[i]
+            output.append(file_content[i])
             last_non_whitespace = len(output)
 
         # Move to the next character.
@@ -565,7 +555,7 @@ def format_file_content(
         changes.append(Change(ChangeType.REMOVED_TRAILING_WHITESPACE, line_number))
         # Do not remove anything before the beginning of the last line. If the last line
         # consists of only whitespace, the last non-whitespace character is on an earlier line.
-        output = output[: max(last_non_whitespace, last_end_of_line_including_eol_marker)]
+        del output[max(last_non_whitespace, last_end_of_line_including_eol_marker) :]
 
     # If there were any leading empty lines removed, report it.
     if number_of_empty_leading_lines_removed:
@@ -580,7 +570,7 @@ def format_file_content(
         line_number = last_non_empty_line_number + 1
         last_end_of_line_including_eol_marker = last_end_of_non_empty_line_including_eol_marker
         changes.append(Change(ChangeType.REMOVED_TRAILING_EMPTY_LINES, line_number))
-        output = output[:last_end_of_non_empty_line_including_eol_marker]
+        del output[last_end_of_non_empty_line_including_eol_marker:]
 
     # Add new line marker at the end of the file.
     if (
@@ -588,7 +578,7 @@ def format_file_content(
         and last_end_of_line_including_eol_marker < len(output)
     ):
         changes.append(Change(ChangeType.ADDED_NEW_LINE_MARKER_TO_END_OF_FILE, line_number))
-        output += output_new_line_marker
+        output.extend(output_new_line_marker)
         last_end_of_line_including_eol_marker = len(output)
         line_number += 1
 
@@ -600,9 +590,9 @@ def format_file_content(
     ):
         line_number = last_non_empty_line_number
         changes.append(Change(ChangeType.REMOVED_NEW_LINE_MARKER_FROM_END_OF_FILE, line_number))
-        output = output[:last_end_of_non_empty_line_excluding_eol_marker]
+        del output[last_end_of_non_empty_line_excluding_eol_marker:]
 
-    return output, changes
+    return "".join(output), changes
 
 
 def reformat_file(file_name: str, parsed_arguments: argparse.Namespace) -> bool:
