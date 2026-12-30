@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import os
 import pathlib
 import re
 import sys
@@ -690,6 +691,25 @@ def find_all_files_recursively(file_or_directory_path: str, follow_symlinks: boo
     return []
 
 
+def is_excluded(file_name: str, exclude_regex: str) -> bool:
+    """Determines if a file is excluded by the "--exclude" command line option.
+
+    On Windows, a path can be written with '/' or with '\\'. The regular expression
+    is evaluated on both forms of the path, and the file is excluded if either matches.
+    On other operating systems, '\\' is not a path separator and the path is left as is.
+
+    Args:
+        file_name: Path of the file.
+        exclude_regex: Regular expression specified by the "--exclude" option.
+
+    Returns:
+        True if the file should be excluded, False otherwise.
+    """
+    native_path = file_name.replace("/", os.sep)
+    posix_path = file_name.replace(os.sep, "/")
+    return bool(re.search(exclude_regex, posix_path) or re.search(exclude_regex, native_path))
+
+
 def find_files_to_process(
     file_or_directory_paths: List[str],
     parsed_arguments: argparse.Namespace,
@@ -713,7 +733,7 @@ def find_files_to_process(
             file_or_directory_path,
             parsed_arguments.follow_symlinks,
         )
-        if not re.search(parsed_arguments.exclude, expanded_file_name)
+        if not is_excluded(expanded_file_name, parsed_arguments.exclude)
     ]
 
 
@@ -778,7 +798,8 @@ def parse_command_line() -> argparse.Namespace:
             "For example, --exclude='(\\.jpeg|\\.png)$' excludes files "
             "with '.jpeg' or '.png' extension. As another example, "
             "--exclude='^tmp/' excludes all files in the 'tmp/' directory and "
-            "its subdirectories, however, files in 'data/tmp/' will not be excluded."
+            "its subdirectories, however, files in 'data/tmp/' will not be excluded. "
+            "On Windows, '/' in the regular expression matches both '/' and '\\' in the path."
         ),
         required=False,
         type=str,
