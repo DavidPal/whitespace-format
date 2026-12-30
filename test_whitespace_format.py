@@ -46,27 +46,51 @@ class TestWhitespaceFormat(unittest.TestCase):
 
     def test_read_file_content_windows(self) -> None:
         """Tests read_file_content() function."""
-        file_content = whitespace_format.read_file_content(
+        file_content, read_error = whitespace_format.read_file_content(
             "test_data/windows-end-of-line-markers.txt",
-            "utf-8",
+            argparse.Namespace(encoding="utf-8"),
         )
+        self.assertIsNone(read_error)
         self.assertEqual(file_content, file_content.strip() + "\r\n")
 
     def test_read_file_content_linux(self) -> None:
         """Tests read_file_content() function."""
-        file_content = whitespace_format.read_file_content(
+        file_content, read_error = whitespace_format.read_file_content(
             "test_data/linux-end-of-line-markers.txt",
-            "utf-8",
+            argparse.Namespace(encoding="utf-8"),
         )
+        self.assertIsNone(read_error)
         self.assertEqual(file_content, file_content.strip() + "\n")
 
     def test_read_file_content_mac(self) -> None:
         """Tests read_file_content() function."""
-        file_content = whitespace_format.read_file_content(
+        file_content, read_error = whitespace_format.read_file_content(
             "test_data/mac-end-of-line-markers.txt",
-            "utf-8",
+            argparse.Namespace(encoding="utf-8"),
         )
+        self.assertIsNone(read_error)
         self.assertEqual(file_content, file_content.strip() + "\r")
+
+    def test_read_file_content_non_utf8(self) -> None:
+        """Tests that read_file_content() returns an error if the file is not valid UTF-8."""
+        file_content, read_error = whitespace_format.read_file_content(
+            "test_data/non-utf8-characters-iso-8859-2.txt",
+            argparse.Namespace(encoding="utf-8", quiet=True),
+        )
+        self.assertIsInstance(read_error, UnicodeDecodeError)
+        self.assertEqual(file_content, "")
+
+    def test_read_file_content_non_iso_8859_2(self) -> None:
+        """Tests that read_file_content() can read file in a different encoding."""
+        file_content, read_error = whitespace_format.read_file_content(
+            "test_data/non-utf8-characters-iso-8859-2.txt",
+            argparse.Namespace(encoding="iso-8859-2"),
+        )
+        self.assertIsNone(read_error)
+        self.assertEqual(
+            file_content.splitlines()[1],
+            "Příliš žluťoučký kůň",
+        )
 
     def test_write_file(self) -> None:
         """Tests that write_file() encodes text, preserves new line markers and overwrites."""
@@ -76,7 +100,12 @@ class TestWhitespaceFormat(unittest.TestCase):
                 for encoding in ["utf-8", "utf-16-le", "iso-8859-2"]:
                     with self.subTest(file_content=file_content, encoding=encoding):
                         path.write_bytes(b"old content that is longer than the new content")
-                        whitespace_format.write_file(str(path), file_content, encoding)
+                        write_error = whitespace_format.write_file(
+                            str(path),
+                            file_content,
+                            argparse.Namespace(encoding=encoding),
+                        )
+                        self.assertIsNone(write_error)
                         self.assertEqual(path.read_bytes(), file_content.encode(encoding))
 
     def test_find_all_files_recursively(self) -> None:
@@ -101,6 +130,7 @@ class TestWhitespaceFormat(unittest.TestCase):
             [
                 str(pathlib.Path(".github/../test_data/linux-end-of-line-markers.txt")),
                 str(pathlib.Path(".github/../test_data/mac-end-of-line-markers.txt")),
+                str(pathlib.Path(".github/../test_data/non-utf8-characters-iso-8859-2.txt")),
                 str(pathlib.Path(".github/../test_data/windows-end-of-line-markers.txt")),
             ],
             whitespace_format.find_all_files_recursively(".github/../test_data/", True),
