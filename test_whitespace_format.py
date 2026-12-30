@@ -44,11 +44,20 @@ class TestWhitespaceFormat(unittest.TestCase):
         self.assertEqual(whitespace_format.escape_chars("\v"), "\\v")
         self.assertEqual(whitespace_format.escape_chars("\f"), "\\f")
 
+    def test_is_valid_encoding(self) -> None:
+        """Tests is_valid_encoding() function."""
+        for encoding in ["utf-8", "UTF-8", "utf-8-sig", "utf-16", "iso-8859-2", "cp1252", "ascii"]:
+            with self.subTest(encoding=encoding):
+                self.assertTrue(whitespace_format.is_valid_encoding(encoding))
+        for encoding in ["", "no-such-encoding", "hex", "base64", "rot13", "null\0character"]:
+            with self.subTest(encoding=encoding):
+                self.assertFalse(whitespace_format.is_valid_encoding(encoding))
+
     def test_read_file_content_windows(self) -> None:
         """Tests read_file_content() function."""
         file_content, read_error = whitespace_format.read_file_content(
             "test_data/windows-end-of-line-markers.txt",
-            argparse.Namespace(encoding="utf-8"),
+            argparse.Namespace(encoding="utf-8", quiet=False, color=True),
         )
         self.assertIsNone(read_error)
         self.assertEqual(file_content, file_content.strip() + "\r\n")
@@ -57,7 +66,7 @@ class TestWhitespaceFormat(unittest.TestCase):
         """Tests read_file_content() function."""
         file_content, read_error = whitespace_format.read_file_content(
             "test_data/linux-end-of-line-markers.txt",
-            argparse.Namespace(encoding="utf-8"),
+            argparse.Namespace(encoding="utf-8", quiet=False, color=True),
         )
         self.assertIsNone(read_error)
         self.assertEqual(file_content, file_content.strip() + "\n")
@@ -66,7 +75,7 @@ class TestWhitespaceFormat(unittest.TestCase):
         """Tests read_file_content() function."""
         file_content, read_error = whitespace_format.read_file_content(
             "test_data/mac-end-of-line-markers.txt",
-            argparse.Namespace(encoding="utf-8"),
+            argparse.Namespace(encoding="utf-8", quiet=False, color=True),
         )
         self.assertIsNone(read_error)
         self.assertEqual(file_content, file_content.strip() + "\r")
@@ -75,16 +84,16 @@ class TestWhitespaceFormat(unittest.TestCase):
         """Tests that read_file_content() returns an error if the file is not valid UTF-8."""
         file_content, read_error = whitespace_format.read_file_content(
             "test_data/non-utf8-characters-iso-8859-2.txt",
-            argparse.Namespace(encoding="utf-8", quiet=True),
+            argparse.Namespace(encoding="utf-8", quiet=False, color=True),
         )
         self.assertIsInstance(read_error, UnicodeDecodeError)
         self.assertEqual(file_content, "")
 
-    def test_read_file_content_non_iso_8859_2(self) -> None:
+    def test_read_file_content_iso_8859_2(self) -> None:
         """Tests that read_file_content() can read file in a different encoding."""
         file_content, read_error = whitespace_format.read_file_content(
             "test_data/non-utf8-characters-iso-8859-2.txt",
-            argparse.Namespace(encoding="iso-8859-2"),
+            argparse.Namespace(encoding="iso-8859-2", quiet=False, color=True),
         )
         self.assertIsNone(read_error)
         self.assertEqual(
@@ -1406,6 +1415,18 @@ class TestWhitespaceFormat(unittest.TestCase):
             parsed_arguments = whitespace_format.parse_command_line()
         self.assertTrue(parsed_arguments.remove_new_line_marker_from_end_of_file)
         self.assertTrue(parsed_arguments.remove_trailing_empty_lines)
+
+    def test_parse_command_line__invalid_encoding(self) -> None:
+        """Tests that parse_command_line() rejects an invalid encoding."""
+        arguments = ["whitespace-format", "--encoding=hex", "foo.txt"]
+        with mock.patch("sys.argv", arguments), mock.patch(
+            "argparse.ArgumentParser.error",
+        ) as mock_error:
+            whitespace_format.parse_command_line()
+        self.assertEqual(
+            mock_error.call_args_list,
+            [mock.call("argument --encoding: invalid encoding: 'hex'")],
+        )
 
 
 if __name__ == "__main__":

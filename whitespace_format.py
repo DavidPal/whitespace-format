@@ -239,16 +239,22 @@ class Change:
         )
 
 
-def color_print(message: str, parsed_arguments: argparse.Namespace) -> None:
+def color_print(
+    message: str,
+    parsed_arguments: argparse.Namespace,
+    *,
+    end: str = "\n",
+    force: bool = False,
+) -> None:
     """Outputs a colored message."""
-    if parsed_arguments.quiet:
+    if parsed_arguments.quiet and not force:
         return
     for color, code in COLORS.items():
         if parsed_arguments.color:
             message = message.replace(f"[{color}]", code)
         else:
             message = message.replace(f"[{color}]", "")
-    print(message)
+    print(message, end=end)
 
 
 def escape_chars(text: str) -> str:
@@ -277,6 +283,17 @@ def die(error_code: int, message: str = "") -> None:
     sys.exit(error_code)
 
 
+def is_valid_encoding(encoding: str) -> bool:
+    """Determines if an encoding exists and can be used for reading and writing text files."""
+    try:
+        "".encode(encoding)
+    except (LookupError, ValueError):
+        # LookupError means that the encoding does not exist, or that it is not
+        # a text encoding (e.g., 'hex'). ValueError means that the name is malformed.
+        return False
+    return True
+
+
 def read_file_content(
     file_name: str,
     parsed_arguments: argparse.Namespace,
@@ -300,27 +317,29 @@ def read_file_content(
         with open(file_name, "r", encoding=parsed_arguments.encoding, newline="") as file:
             return file.read(), None
     except IOError as exception:
-        color_print(f"Cannot read file '{file_name}': {exception}", parsed_arguments)
+        color_print(f"Cannot read file '{file_name}': {exception}", parsed_arguments, force=True)
         return "", exception
     except UnicodeError as exception:
-        color_print(f"Cannot decode file '{file_name}': {exception}", parsed_arguments)
+        color_print(f"Cannot decode file '{file_name}': {exception}", parsed_arguments, force=True)
         return "", exception
     except LookupError as exception:
         # The encoding does not exist, or it is not a text encoding (e.g., 'hex').
         color_print(
             f"Cannot use encoding '{parsed_arguments.encoding}': {exception}",
             parsed_arguments,
+            force=True,
         )
         return "", exception
     except ValueError as exception:
         # The file name is invalid (e.g., it contains a null character).
         # UnicodeError is a subclass of ValueError and must be handled first.
-        color_print(f"Invalid file name {file_name!r}: {exception}", parsed_arguments)
+        color_print(f"Invalid file name {file_name!r}: {exception}", parsed_arguments, force=True)
         return "", exception
     except MemoryError as exception:
         color_print(
             f"Cannot read file '{file_name}': The file is too large to fit in memory.",
             parsed_arguments,
+            force=True,
         )
         return "", exception
 
@@ -352,27 +371,29 @@ def write_file(
         with open(file_name, "wb") as file:
             file.write(encoded_file_content)
     except IOError as exception:
-        color_print(f"Cannot write file '{file_name}': {exception}", parsed_arguments)
+        color_print(f"Cannot write file '{file_name}': {exception}", parsed_arguments, force=True)
         return exception
     except UnicodeError as exception:
-        color_print(f"Cannot encode file '{file_name}': {exception}", parsed_arguments)
+        color_print(f"Cannot encode file '{file_name}': {exception}", parsed_arguments, force=True)
         return exception
     except LookupError as exception:
         # The encoding does not exist, or it is not a text encoding (e.g., 'hex').
         color_print(
             f"Cannot use encoding '{parsed_arguments.encoding}': {exception}",
             parsed_arguments,
+            force=True,
         )
         return exception
     except ValueError as exception:
         # The file name is invalid (e.g., it contains a null character).
         # UnicodeError is a subclass of ValueError and must be handled first.
-        color_print(f"Invalid file name {file_name!r}: {exception}", parsed_arguments)
+        color_print(f"Invalid file name {file_name!r}: {exception}", parsed_arguments, force=True)
         return exception
     except MemoryError as exception:
         color_print(
             f"Cannot write file '{file_name}': Not enough memory to encode the file.",
             parsed_arguments,
+            force=True,
         )
         return exception
     return None
@@ -674,8 +695,9 @@ def reformat_file(
         parsed_arguments: Parsed command line arguments.
 
     Returns:
-         Pair consisting of an indicator if the file was changed and an optional file error.
-         The error is covers only reading, decoding, and writing the file.
+         A pair that consists of an indicator if the file needs to be changed
+         or has been changed, and an optional file error. A file error means
+         that the file cannot be read, decoded, or written to.
     """
     file_content, read_error = read_file_content(file_name, parsed_arguments)
     if read_error:
@@ -684,6 +706,7 @@ def reformat_file(
     formatted_file_content, file_changes = format_file_content(file_content, parsed_arguments)
     if parsed_arguments.verbose:
         color_print(f"[WHITE]Processing file [BOLD]{file_name}[RESET_ALL] ...", parsed_arguments)
+
     if parsed_arguments.check_only:
         if file_changes:
             color_print(
@@ -691,7 +714,7 @@ def reformat_file(
                 parsed_arguments,
             )
             for line_change in file_changes:
-                print("   ", end="")
+                color_print("   ", parsed_arguments, end="")
                 line_change.color_print(parsed_arguments)
         else:
             if parsed_arguments.verbose:
@@ -703,15 +726,17 @@ def reformat_file(
         return bool(file_changes), None
 
     if file_changes:
-        color_print(f"[WHITE]Reformatted [BOLD]{file_name}[RESET_ALL]", parsed_arguments)
-        for line_change in file_changes:
-            print("   ", end="")
-            line_change.color_print(parsed_arguments)
         write_error = write_file(
             file_name,
             formatted_file_content,
             parsed_arguments,
         )
+        if write_error:
+            return True, write_error
+        color_print(f"[WHITE]Reformatted [BOLD]{file_name}[RESET_ALL]", parsed_arguments)
+        for line_change in file_changes:
+            color_print("   ", parsed_arguments, end="")
+            line_change.color_print(parsed_arguments)
         return True, write_error
 
     if parsed_arguments.verbose:
@@ -726,18 +751,20 @@ def reformat_files(file_names: List[str], parsed_arguments: argparse.Namespace) 
     num_changed_files = 0
     num_errored_files = 0
     for file_name in file_names:
-        is_formatted, error = reformat_file(file_name, parsed_arguments)
-        if is_formatted:
-            num_changed_files += 1
+        needs_change, error = reformat_file(file_name, parsed_arguments)
+
+        # If there was an error (read or write), do not increment the number of changed files.
         if error:
             num_errored_files += 1
+        elif needs_change:
+            num_changed_files += 1
 
     if parsed_arguments.check_only:
         message = ""
         if num_changed_files > 0:
             message += f"[BOLD][BLUE]{num_changed_files} file(s) "
             message += "[WHITE]need to be formatted,[RESET_ALL] "
-        message += f"[BLUE]{len(file_names) - num_changed_files} file(s) "
+        message += f"[BLUE]{len(file_names) - num_changed_files - num_errored_files} file(s) "
         message += "[WHITE]would be left unchanged.[RESET_ALL]"
         color_print(message, parsed_arguments)
     else:
@@ -745,17 +772,17 @@ def reformat_files(file_names: List[str], parsed_arguments: argparse.Namespace) 
         if num_changed_files > 0:
             message += f"[BOLD][BLUE]{num_changed_files} file(s) "
             message += "[WHITE]changed,[RESET_ALL] "
-        message += f"[BLUE]{len(file_names) - num_changed_files} file(s) "
+        message += f"[BLUE]{len(file_names) - num_changed_files - num_errored_files} file(s) "
         message += "[WHITE]left unchanged.[RESET_ALL]"
         color_print(message, parsed_arguments)
 
     if num_errored_files > 0:
         message = f"[RED]{num_errored_files} file(s) cannot be processed.[RESET_ALL]"
         color_print(message, parsed_arguments)
-        die(1)
+        die(2)
 
     if num_changed_files > 0 and parsed_arguments.check_only:
-        die(2)
+        die(1)
 
 
 def find_all_files_recursively(file_or_directory_path: str, follow_symlinks: bool) -> List[str]:
@@ -1029,6 +1056,9 @@ def parse_command_line() -> argparse.Namespace:
     )
 
     parsed_arguments = parser.parse_args()
+
+    if not is_valid_encoding(parsed_arguments.encoding):
+        parser.error(f"argument --encoding: invalid encoding: {parsed_arguments.encoding!r}")
 
     # Fix command line arguments.
     if parsed_arguments.normalize_whitespace_only_files == "empty":
