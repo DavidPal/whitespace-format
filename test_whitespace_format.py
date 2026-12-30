@@ -89,7 +89,7 @@ class TestWhitespaceFormat(unittest.TestCase):
         self.assertIsNone(read_error)
         self.assertEqual(
             file_content.splitlines()[1],
-            "Příliš žluťoučký kůň",
+            "Kŕdeľ šťastných ďatľov učí pri ústí Váhu mĺkveho koňa obhrýzať kôru a žrať čerstvé mäso.",
         )
 
     def test_write_file(self) -> None:

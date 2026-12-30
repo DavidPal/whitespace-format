@@ -1,2 +1,2 @@
-This file is encoded in ISO-8859-2. It is not valid UTF-8.
-Pøíli¹ ¾lu»ouèký kùò
+This file is encoded in ISO-8859-2. It is NOT valid UTF-8.
+Kàdeµ ¹»astných ïatµov uèí pri ústí Váhu måkveho koòa obhrýza» kôru a ¾ra» èerstvé mäso.
