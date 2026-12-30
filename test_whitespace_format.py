@@ -3,6 +3,8 @@
 import argparse
 import pathlib
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from typing import Optional
@@ -1427,6 +1429,51 @@ class TestWhitespaceFormat(unittest.TestCase):
             mock_error.call_args_list,
             [mock.call("argument --encoding: invalid encoding: 'hex'")],
         )
+
+
+class EndToEndTests(unittest.TestCase):
+    """End-to-end tests for the whitespace_format script as a whole."""
+
+    def test_quiet_mode(self) -> None:
+        """Tests that --quiet does not print anything even when changes are made."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "file.txt"
+            path.write_bytes(b"a  \nb  \n")
+            result = subprocess.run(  # noqa: S603
+                [
+                    sys.executable,
+                    "whitespace_format.py",
+                    "--quiet",
+                    "--remove-trailing-whitespace",
+                    str(path),
+                ],
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, b"")
+            self.assertEqual(path.read_bytes(), b"a\nb\n")
+
+    def test_quiet_mode_check_only(self) -> None:
+        """Tests that --quiet --check-only does not print anything even when changes need to be made."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "file.txt"
+            path.write_bytes(b"a  \nb  \n")
+            result = subprocess.run(  # noqa: S603
+                [
+                    sys.executable,
+                    "whitespace_format.py",
+                    "--quiet",
+                    "--remove-trailing-whitespace",
+                    "--check-only",
+                    str(path),
+                ],
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, b"")
+            self.assertEqual(path.read_bytes(), b"a  \nb  \n")
 
 
 if __name__ == "__main__":
