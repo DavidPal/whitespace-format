@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import io
 import pathlib
 import re
 import sys
@@ -956,6 +957,11 @@ def parse_command_line() -> argparse.Namespace:
 
 def main() -> None:
     """Formats white space in text files."""
+    # The encoding of the standard output might not be able to represent all characters
+    # in the messages, such as '✔' or '↳'. Print '?' instead of failing.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")
+
     parsed_arguments = parse_command_line()
     file_names = find_files_to_process(
         parsed_arguments.input_files_or_directories,

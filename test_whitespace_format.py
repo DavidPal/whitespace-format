@@ -1,6 +1,7 @@
 """Unit tests for the whitespace_format module."""
 
 import argparse
+import io
 import pathlib
 import re
 import tempfile
@@ -1376,6 +1377,18 @@ class TestWhitespaceFormat(unittest.TestCase):
             parsed_arguments = whitespace_format.parse_command_line()
         self.assertTrue(parsed_arguments.remove_new_line_marker_from_end_of_file)
         self.assertTrue(parsed_arguments.remove_trailing_empty_lines)
+
+    def test_main__output_encoding_without_special_characters(self) -> None:
+        """Tests that main() formats a file even if the messages cannot be encoded."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = pathlib.Path(temporary_directory) / "foo.txt"
+            path.write_bytes(b"hello  \n")
+            arguments = ["whitespace-format", "--remove-trailing-whitespace", str(path)]
+            # Windows uses cp1252 encoding when the output is redirected to a file or a pipe.
+            output = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+            with mock.patch("sys.argv", arguments), mock.patch("sys.stdout", output):
+                whitespace_format.main()
+            self.assertEqual(b"hello\n", path.read_bytes())
 
 
 if __name__ == "__main__":
