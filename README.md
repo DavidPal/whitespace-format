@@ -80,7 +80,9 @@ exclude. The regular expression is evaluated on the path of each file. For
 example, `--exclude="(\.jpeg|\.png)$"` excludes files with `.jpeg` or `.png`
 extensions. As another example, `--exclude="^tmp/"` excludes all files in the
 top-level `tmp/` directory and its subdirectories; however, files in
-`data/tmp/` will not be excluded.
+`data/tmp/` will not be excluded. A path like `./tmp/file.txt` is checked both
+as written and as `tmp/file.txt`. On Windows, `/` in the regular expression
+matches both `/` and `\` in the path.
 * `--color` -- Print messages in color.
 * `--verbose` -- Print more messages than usual.
 * `--quiet` -- Do not print any messages, except for fatal errors.

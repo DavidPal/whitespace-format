@@ -183,6 +183,53 @@ class TestWhitespaceFormat(unittest.TestCase):
         self.assertFalse(whitespace_format.is_whitespace_only("hello"))
         self.assertFalse(whitespace_format.is_whitespace_only("hello world\n"))
 
+    def test_find_files_to_process__exclude(self) -> None:
+        """Tests that the --exclude matches directories with "/" on every operating system."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = pathlib.Path(temporary_directory)
+            for file_name in [".git/config", "data/out/kept.txt", "out/excluded.txt", "kept.txt"]:
+                (root / file_name).parent.mkdir(parents=True, exist_ok=True)
+                (root / file_name).touch()
+
+            root_regex = re.escape(root.as_posix())
+            self.assertEqual(
+                [str(root / "data" / "out" / "kept.txt"), str(root / "kept.txt")],
+                whitespace_format.find_files_to_process(
+                    [str(root)],
+                    argparse.Namespace(
+                        exclude=rf"\.git/|^{root_regex}/out/",
+                        follow_symlinks=False,
+                    ),
+                ),
+            )
+
+    def test_exclude__relative_paths(self) -> None:
+        """A direct path with ./ should match the same exclusions as a directory search."""
+        arguments = argparse.Namespace(exclude="^test_data/", follow_symlinks=False)
+        for path in ["./test_data/linux-end-of-line-markers.txt", "./test_data"]:
+            with self.subTest(path=path):
+                self.assertEqual([], whitespace_format.find_files_to_process([path], arguments))
+        self.assertTrue(whitespace_format.is_excluded("./tmp/foo.txt", r"^\./tmp/"))
+        self.assertTrue(whitespace_format.is_excluded("././tmp/foo.txt", "^tmp/"))
+        self.assertFalse(whitespace_format.is_excluded("./data/tmp/foo.txt", "^tmp/"))
+
+    def test_is_excluded__windows(self) -> None:
+        """Tests is_excluded() function with the Windows path separator."""
+        with mock.patch("whitespace_format.os.sep", "\\"):
+            for file_name in ["tmp\\foo.txt", "tmp/foo.txt", ".\\tmp\\foo.txt", "./tmp/foo.txt"]:
+                for regex in ["^tmp/", r"^tmp\\", r"^tmp[/\\]"]:
+                    with self.subTest(file_name=file_name, regex=regex):
+                        self.assertTrue(whitespace_format.is_excluded(file_name, regex))
+            self.assertFalse(whitespace_format.is_excluded("data\\tmp\\foo.txt", "^tmp/"))
+
+    def test_is_excluded__linux(self) -> None:
+        """Tests that a backslash is an ordinary character in a Linux path."""
+        with mock.patch("whitespace_format.os.sep", "/"):
+            self.assertTrue(whitespace_format.is_excluded("tmp/foo.txt", "^tmp/"))
+            self.assertFalse(whitespace_format.is_excluded("data/tmp/foo.txt", "^tmp/"))
+            self.assertFalse(whitespace_format.is_excluded("tmp\\foo.txt", "^tmp/"))
+            self.assertFalse(whitespace_format.is_excluded("tmp/foo.txt", r"^tmp\\"))
+
     def test_find_most_common_new_line_marker(self) -> None:
         """Tests find_most_common_new_line_marker() function."""
         self.assertEqual(find_most_common_new_line_marker(""), "\n")
