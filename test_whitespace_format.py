@@ -1653,6 +1653,34 @@ class EndToEndTests(unittest.TestCase):
                 self.assertEqual(b"hello  \n", path1.read_bytes())
                 self.assertEqual(b"hello\n", path2.read_bytes())
 
+    def test_regex_exclusion(self) -> None:
+        """Tests the --exclude flag."""
+        with tempfile.TemporaryDirectory() as root:
+            path1 = pathlib.Path(root) / "tmp" / "file1.txt"
+            path1.parent.mkdir()
+            path1.write_bytes(b"hello  \n")
+            path2 = pathlib.Path(root) / "file2.txt"
+            path2.write_bytes(b"hello  \n")
+            result = subprocess.run(  # noqa: S603
+                [
+                    sys.executable,
+                    str(pathlib.Path("whitespace_format.py").resolve()),
+                    "--remove-trailing-whitespace",
+                    "--verbose",
+                    "--exclude",
+                    "^tmp/",
+                    "tmp",
+                    "file2.txt",
+                ],
+                cwd=root,
+                capture_output=True,
+                check=True,
+            )
+            self.assertEqual(0, result.returncode)
+            self.assertEqual(b"", result.stderr)
+            self.assertEqual(b"hello  \n", path1.read_bytes())
+            self.assertEqual(b"hello\n", path2.read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main()
