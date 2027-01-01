@@ -800,6 +800,10 @@ def find_all_files_recursively(file_or_directory_path: str, follow_symlinks: boo
             for expanded_file_name in find_all_files_recursively(str(inner_file), follow_symlinks)
         ]
 
+    # Let read_file_content report missing paths like other file errors.
+    if not pathlib.Path(file_or_directory_path).exists():
+        return [file_or_directory_path]
+
     return []
 
 
