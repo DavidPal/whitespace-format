@@ -233,7 +233,7 @@ class Change:
     def color_print(self, parsed_arguments: argparse.Namespace) -> None:
         """Prints a message in color."""
         color_print(
-            f"[BOLD][BLUE]↳ line {self.line_number}: "
+            f"[BOLD][BLUE]-> line {self.line_number}: "
             f"[WHITE]{self.message(parsed_arguments.check_only)}[RESET_ALL]",
             parsed_arguments,
         )
@@ -710,7 +710,7 @@ def reformat_file(
     if parsed_arguments.check_only:
         if file_changes:
             color_print(
-                f"[RED]✘[RESET_ALL] [BOLD][WHITE]{file_name} [RED]needs to be formatted[RESET_ALL]",
+                f"[RED][FAIL][RESET_ALL] [BOLD][WHITE]{file_name} [RED]needs to be formatted[RESET_ALL]",
                 parsed_arguments,
             )
             for line_change in file_changes:
@@ -719,7 +719,7 @@ def reformat_file(
         else:
             if parsed_arguments.verbose:
                 color_print(
-                    f"[GREEN]✔[RESET_ALL] [WHITE]{file_name} "
+                    f"[GREEN][OK][RESET_ALL] [WHITE]{file_name} "
                     f"[BLUE]would be left unchanged[RESET_ALL]",
                     parsed_arguments,
                 )
