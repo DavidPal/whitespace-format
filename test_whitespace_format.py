@@ -1459,6 +1459,31 @@ class TestWhitespaceFormat(unittest.TestCase):
 class EndToEndTests(unittest.TestCase):
     """End-to-end tests for the whitespace_format script as a whole."""
 
+    def test_missing_input(self) -> None:
+        """Report missing inputs and continue processing the remaining files."""
+        with tempfile.TemporaryDirectory() as directory:
+            missing = pathlib.Path(directory) / "missing.txt"
+            path = pathlib.Path(directory) / "file.txt"
+            path.write_bytes(b"hello  \n")
+            for options in [["--check-only"], []]:
+                with self.subTest(options=options):
+                    result = subprocess.run(  # noqa: S603
+                        [
+                            sys.executable,
+                            "whitespace_format.py",
+                            "--remove-trailing-whitespace",
+                            *options,
+                            str(missing),
+                            str(path),
+                        ],
+                        capture_output=True,
+                        check=False,
+                    )
+                    self.assertEqual(2, result.returncode)
+                    self.assertIn(b"missing.txt", result.stdout)
+                    self.assertEqual(b"", result.stderr)
+                    self.assertEqual(b"hello  \n" if options else b"hello\n", path.read_bytes())
+
     def test_quiet_mode(self) -> None:
         """Tests that --quiet does not print anything even when changes are made."""
         with tempfile.TemporaryDirectory() as directory:
