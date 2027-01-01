@@ -1,8 +1,11 @@
 """Unit tests for the whitespace_format module."""
 
 import argparse
+import os
 import pathlib
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from typing import Optional
@@ -12,6 +15,30 @@ import whitespace_format
 from whitespace_format import Change
 from whitespace_format import ChangeType
 from whitespace_format import find_most_common_new_line_marker
+
+ENCODINGS = [
+    "UTF-8",
+    "ascii",
+    "big5",
+    "cp1250",
+    "cp1252",
+    "cp1252",
+    "cp437",
+    "cp850",
+    "euc_jp",
+    "euc_kr",
+    "gb18030",
+    "iso-8859-1",
+    "iso-8859-2",
+    "iso8859-15",
+    "iso8859-2",
+    "koi8-r",
+    "latin-1",
+    "shift_jis",
+    "utf-16",
+    "utf-8",
+    "utf-8-sig",
+]
 
 
 def extract_version_from_pyproject() -> Optional[str]:
@@ -44,29 +71,62 @@ class TestWhitespaceFormat(unittest.TestCase):
         self.assertEqual(whitespace_format.escape_chars("\v"), "\\v")
         self.assertEqual(whitespace_format.escape_chars("\f"), "\\f")
 
+    def test_is_valid_encoding(self) -> None:
+        """Tests is_valid_encoding() function."""
+        for encoding in ENCODINGS:
+            with self.subTest(encoding=encoding):
+                self.assertTrue(whitespace_format.is_valid_encoding(encoding))
+        for encoding in ["", "no-such-encoding", "hex", "base64", "rot13", "null\0character"]:
+            with self.subTest(encoding=encoding):
+                self.assertFalse(whitespace_format.is_valid_encoding(encoding))
+
     def test_read_file_content_windows(self) -> None:
         """Tests read_file_content() function."""
-        file_content = whitespace_format.read_file_content(
+        file_content, read_error = whitespace_format.read_file_content(
             "test_data/windows-end-of-line-markers.txt",
-            "utf-8",
+            argparse.Namespace(encoding="utf-8", quiet=False, color=True),
         )
+        self.assertIsNone(read_error)
         self.assertEqual(file_content, file_content.strip() + "\r\n")
 
     def test_read_file_content_linux(self) -> None:
         """Tests read_file_content() function."""
-        file_content = whitespace_format.read_file_content(
+        file_content, read_error = whitespace_format.read_file_content(
             "test_data/linux-end-of-line-markers.txt",
-            "utf-8",
+            argparse.Namespace(encoding="utf-8", quiet=False, color=True),
         )
+        self.assertIsNone(read_error)
         self.assertEqual(file_content, file_content.strip() + "\n")
 
     def test_read_file_content_mac(self) -> None:
         """Tests read_file_content() function."""
-        file_content = whitespace_format.read_file_content(
+        file_content, read_error = whitespace_format.read_file_content(
             "test_data/mac-end-of-line-markers.txt",
-            "utf-8",
+            argparse.Namespace(encoding="utf-8", quiet=False, color=True),
         )
+        self.assertIsNone(read_error)
         self.assertEqual(file_content, file_content.strip() + "\r")
+
+    def test_read_file_content_non_utf8(self) -> None:
+        """Tests that read_file_content() returns an error if the file is not valid UTF-8."""
+        file_content, read_error = whitespace_format.read_file_content(
+            "test_data/non-utf8-characters-iso-8859-2.txt",
+            argparse.Namespace(encoding="utf-8", quiet=False, color=True),
+        )
+        self.assertIsInstance(read_error, UnicodeDecodeError)
+        self.assertEqual(file_content, "")
+
+    def test_read_file_content_iso_8859_2(self) -> None:
+        """Tests that read_file_content() can read file in a different encoding."""
+        file_content, read_error = whitespace_format.read_file_content(
+            "test_data/non-utf8-characters-iso-8859-2.txt",
+            argparse.Namespace(encoding="iso-8859-2", quiet=False, color=True),
+        )
+        self.assertIsNone(read_error)
+        self.assertEqual(
+            file_content.splitlines()[1],
+            "Kŕdeľ šťastných ďatľov učí pri ústí Váhu mĺkveho koňa obhrýzať kôru a žrať čerstvé mäso.",
+        )
 
     def test_write_file(self) -> None:
         """Tests that write_file() encodes text, preserves new line markers and overwrites."""
@@ -76,7 +136,12 @@ class TestWhitespaceFormat(unittest.TestCase):
                 for encoding in ["utf-8", "utf-16-le", "iso-8859-2"]:
                     with self.subTest(file_content=file_content, encoding=encoding):
                         path.write_bytes(b"old content that is longer than the new content")
-                        whitespace_format.write_file(str(path), file_content, encoding)
+                        write_error = whitespace_format.write_file(
+                            str(path),
+                            file_content,
+                            argparse.Namespace(encoding=encoding),
+                        )
+                        self.assertIsNone(write_error)
                         self.assertEqual(path.read_bytes(), file_content.encode(encoding))
 
     def test_find_all_files_recursively(self) -> None:
@@ -101,6 +166,7 @@ class TestWhitespaceFormat(unittest.TestCase):
             [
                 str(pathlib.Path(".github/../test_data/linux-end-of-line-markers.txt")),
                 str(pathlib.Path(".github/../test_data/mac-end-of-line-markers.txt")),
+                str(pathlib.Path(".github/../test_data/non-utf8-characters-iso-8859-2.txt")),
                 str(pathlib.Path(".github/../test_data/windows-end-of-line-markers.txt")),
             ],
             whitespace_format.find_all_files_recursively(".github/../test_data/", True),
@@ -1413,6 +1479,124 @@ class TestWhitespaceFormat(unittest.TestCase):
             parsed_arguments = whitespace_format.parse_command_line()
         self.assertTrue(parsed_arguments.remove_new_line_marker_from_end_of_file)
         self.assertTrue(parsed_arguments.remove_trailing_empty_lines)
+
+    def test_parse_command_line__invalid_encoding(self) -> None:
+        """Tests that parse_command_line() rejects an invalid encoding."""
+        arguments = ["whitespace-format", "--encoding=hex", "foo.txt"]
+        with mock.patch("sys.argv", arguments), mock.patch(
+            "argparse.ArgumentParser.error",
+        ) as mock_error:
+            whitespace_format.parse_command_line()
+        self.assertEqual(
+            mock_error.call_args_list,
+            [mock.call("argument --encoding: invalid encoding: 'hex'")],
+        )
+
+
+class EndToEndTests(unittest.TestCase):
+    """End-to-end tests for the whitespace_format script as a whole."""
+
+    def test_quiet_mode(self) -> None:
+        """Tests that --quiet does not print anything even when changes are made."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "file.txt"
+            path.write_bytes(b"a  \nb  \n")
+            result = subprocess.run(  # noqa: S603
+                [
+                    sys.executable,
+                    "whitespace_format.py",
+                    "--quiet",
+                    "--remove-trailing-whitespace",
+                    str(path),
+                ],
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(0, result.returncode, 0)
+            self.assertEqual(b"", result.stdout)
+            self.assertEqual(b"", result.stderr)
+            self.assertEqual(b"a\nb\n", path.read_bytes())
+
+    def test_quiet_mode_check_only(self) -> None:
+        """Tests that --quiet --check-only does not print anything even when changes need to be made."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "file.txt"
+            path.write_bytes(b"a  \nb  \n")
+            result = subprocess.run(  # noqa: S603
+                [
+                    sys.executable,
+                    "whitespace_format.py",
+                    "--quiet",
+                    "--remove-trailing-whitespace",
+                    "--check-only",
+                    str(path),
+                ],
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(1, result.returncode)
+            self.assertEqual(b"", result.stdout)
+            self.assertEqual(b"", result.stderr)
+            self.assertEqual(b"a  \nb  \n", path.read_bytes())
+
+    def test_different_console_encodings(self) -> None:
+        """Tests script works on platforms with other console encoding.
+
+        In particular, Python on Windows often uses cp1252 encoding.
+        """
+        for encoding in ENCODINGS:
+            with self.subTest(encoding=encoding), tempfile.TemporaryDirectory() as directory:
+                path1 = pathlib.Path(directory) / f"file1-{encoding}.txt"
+                path1.write_bytes(b"hello  \n")
+                path2 = pathlib.Path(directory) / f"file2-{encoding}.txt"
+                path2.write_bytes(b"hello\n")
+                result = subprocess.run(  # noqa: S603
+                    [
+                        sys.executable,
+                        "whitespace_format.py",
+                        "--remove-trailing-whitespace",
+                        "--verbose",
+                        str(path1),
+                        str(path2),
+                    ],
+                    env={**os.environ, "PYTHONIOENCODING": encoding},
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0)
+                self.assertEqual(b"", result.stderr)
+                self.assertEqual(b"hello\n", path1.read_bytes())
+                self.assertEqual(b"hello\n", path2.read_bytes())
+
+    def test_different_console_encodings_check_only(self) -> None:
+        """Tests script works on platforms with other console encoding with --check-only flag.
+
+        In particular, Python on Windows often uses cp1252 encoding.
+        """
+        for encoding in ENCODINGS:
+            with self.subTest(encoding=encoding), tempfile.TemporaryDirectory() as directory:
+                path1 = pathlib.Path(directory) / f"file1-{encoding}.txt"
+                path1.write_bytes(b"hello  \n")
+                path2 = pathlib.Path(directory) / f"file2-{encoding}.txt"
+                path2.write_bytes(b"hello\n")
+                result = subprocess.run(  # noqa: S603
+                    [
+                        sys.executable,
+                        "whitespace_format.py",
+                        "--remove-trailing-whitespace",
+                        "--check-only",
+                        "--verbose",
+                        str(path1),
+                        str(path2),
+                    ],
+                    env={**os.environ, "PYTHONIOENCODING": encoding},
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(1, result.returncode)
+                self.assertEqual(b"", result.stderr)
+                self.assertEqual(b"hello  \n", path1.read_bytes())
+                self.assertEqual(b"hello\n", path2.read_bytes())
 
 
 if __name__ == "__main__":
