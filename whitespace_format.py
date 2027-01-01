@@ -317,15 +317,25 @@ def read_file_content(
         with open(file_name, "r", encoding=parsed_arguments.encoding, newline="") as file:
             return file.read(), None
     except IOError as exception:
-        color_print(f"Cannot read file '{file_name}': {exception}", parsed_arguments, force=True)
+        color_print(
+            f"[RED]Cannot read file[RESET_ALL] [WHITE][BOLD]{file_name}[RESET_ALL]: {exception}",
+            parsed_arguments,
+            force=True,
+        )
         return "", exception
     except UnicodeError as exception:
-        color_print(f"Cannot decode file '{file_name}': {exception}", parsed_arguments, force=True)
+        color_print(
+            f"[RED]Cannot decode file[RESET_ALL] [WHITE][BOLD]{file_name}[RESET_ALL]: {exception}",
+            parsed_arguments,
+            force=True,
+        )
         return "", exception
     except LookupError as exception:
         # The encoding does not exist, or it is not a text encoding (e.g., 'hex').
         color_print(
-            f"Cannot use encoding '{parsed_arguments.encoding}': {exception}",
+            f"[RED]Cannot use encoding[RESET_ALL] "
+            f"[WHITE][BOLD]{parsed_arguments.encoding}[RESET_ALL]: "
+            f"{exception}",
             parsed_arguments,
             force=True,
         )
@@ -333,11 +343,15 @@ def read_file_content(
     except ValueError as exception:
         # The file name is invalid (e.g., it contains a null character).
         # UnicodeError is a subclass of ValueError and must be handled first.
-        color_print(f"Invalid file name {file_name!r}: {exception}", parsed_arguments, force=True)
+        color_print(
+            f"[RED]Invalid file name[RESET_ALL] [WHITE][BOLD]{file_name!r}[RESET_ALL]: {exception}",
+            parsed_arguments,
+            force=True,
+        )
         return "", exception
     except MemoryError as exception:
         color_print(
-            f"Cannot read file '{file_name}': The file is too large to fit in memory.",
+            f"[RED]Cannot read file[RESET_ALL] [WHITE BOLD]{file_name}[RESET_ALL]: {exception}",
             parsed_arguments,
             force=True,
         )
@@ -371,15 +385,25 @@ def write_file(
         with open(file_name, "wb") as file:
             file.write(encoded_file_content)
     except IOError as exception:
-        color_print(f"Cannot write file '{file_name}': {exception}", parsed_arguments, force=True)
+        color_print(
+            f"[RED]Cannot write file[RESET_ALL] [WHITE][BOLD]{file_name}[RESET_ALL]: {exception}",
+            parsed_arguments,
+            force=True,
+        )
         return exception
     except UnicodeError as exception:
-        color_print(f"Cannot encode file '{file_name}': {exception}", parsed_arguments, force=True)
+        color_print(
+            f"[RED]Cannot encode file[RESET_ALL][WHITE][BOLD]{file_name}[RESET_ALL]: {exception}",
+            parsed_arguments,
+            force=True,
+        )
         return exception
     except LookupError as exception:
         # The encoding does not exist, or it is not a text encoding (e.g., 'hex').
         color_print(
-            f"Cannot use encoding '{parsed_arguments.encoding}': {exception}",
+            f"[RED]Cannot use encoding[RESET_ALL] "
+            f"[WHITE][BOLD]{parsed_arguments.encoding}[RESET_ALL]: "
+            f"{exception}",
             parsed_arguments,
             force=True,
         )
@@ -387,11 +411,15 @@ def write_file(
     except ValueError as exception:
         # The file name is invalid (e.g., it contains a null character).
         # UnicodeError is a subclass of ValueError and must be handled first.
-        color_print(f"Invalid file name {file_name!r}: {exception}", parsed_arguments, force=True)
+        color_print(
+            f"[RED]Invalid file name[RESET_ALL] [WHITE][BOLD]{file_name!r}[RESET_ALL]: {exception}",
+            parsed_arguments,
+            force=True,
+        )
         return exception
     except MemoryError as exception:
         color_print(
-            f"Cannot write file '{file_name}': Not enough memory to encode the file.",
+            f"[RED]Cannot write file[RESET_ALL] [WHITE][BOLD]{file_name}[RESET_ALL]: {exception}",
             parsed_arguments,
             force=True,
         )
@@ -800,7 +828,8 @@ def find_all_files_recursively(file_or_directory_path: str, follow_symlinks: boo
             for expanded_file_name in find_all_files_recursively(str(inner_file), follow_symlinks)
         ]
 
-    # Let read_file_content report missing paths like other file errors.
+    # If the user specifies a file that does not exist, let
+    # read_file_content() report an error.
     if not pathlib.Path(file_or_directory_path).exists():
         return [file_or_directory_path]
 
