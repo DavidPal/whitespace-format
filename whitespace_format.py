@@ -24,7 +24,7 @@ from typing import List
 from typing import Optional
 from typing import Tuple
 
-VERSION = "0.0.22"
+VERSION = "0.0.23"
 
 # Regular expression that does NOT match any string.
 UNMATCHABLE_REGEX = "$."
