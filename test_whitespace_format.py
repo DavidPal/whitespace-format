@@ -203,10 +203,20 @@ class TestWhitespaceFormat(unittest.TestCase):
                 ),
             )
 
+    def test_exclude__relative_paths(self) -> None:
+        """A direct path with ./ should match the same exclusions as a directory search."""
+        arguments = argparse.Namespace(exclude="^test_data/", follow_symlinks=False)
+        for path in ["./test_data/linux-end-of-line-markers.txt", "./test_data"]:
+            with self.subTest(path=path):
+                self.assertEqual([], whitespace_format.find_files_to_process([path], arguments))
+        self.assertTrue(whitespace_format.is_excluded("./tmp/foo.txt", r"^\./tmp/"))
+        self.assertTrue(whitespace_format.is_excluded("././tmp/foo.txt", "^tmp/"))
+        self.assertFalse(whitespace_format.is_excluded("./data/tmp/foo.txt", "^tmp/"))
+
     def test_is_excluded__windows(self) -> None:
         """Tests is_excluded() function with the Windows path separator."""
         with mock.patch("whitespace_format.os.sep", "\\"):
-            for file_name in ["tmp\\foo.txt", "tmp/foo.txt"]:
+            for file_name in ["tmp\\foo.txt", "tmp/foo.txt", ".\\tmp\\foo.txt", "./tmp/foo.txt"]:
                 for regex in ["^tmp/", r"^tmp\\", r"^tmp[/\\]"]:
                     with self.subTest(file_name=file_name, regex=regex):
                         self.assertTrue(whitespace_format.is_excluded(file_name, regex))

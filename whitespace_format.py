@@ -809,7 +809,8 @@ def is_excluded(file_name: str, exclude_regex: str) -> bool:
 
     On Windows, a path can be written with '/' or with '\\'. The regular expression
     is evaluated on both forms of the path, and the file is excluded if either matches.
-    On other operating systems, '\\' is not a path separator and the path is left as is.
+    On other operating systems, '\\' is not a path separator.
+    Also check the path as returned by directory traversal, without a leading './'.
 
     Args:
         file_name: Path of the file.
@@ -818,9 +819,13 @@ def is_excluded(file_name: str, exclude_regex: str) -> bool:
     Returns:
         True if the file should be excluded, False otherwise.
     """
-    native_path = file_name.replace("/", os.sep)
     posix_path = file_name.replace(os.sep, "/")
-    return bool(re.search(exclude_regex, posix_path) or re.search(exclude_regex, native_path))
+    paths = {file_name, posix_path}
+    if posix_path.startswith("./"):
+        paths.add(str(pathlib.PurePosixPath(posix_path)))
+    if os.sep != "/":
+        paths.update({path.replace("/", os.sep) for path in paths})
+    return any(re.search(exclude_regex, path) for path in paths)
 
 
 def find_files_to_process(
@@ -912,6 +917,7 @@ def parse_command_line() -> argparse.Namespace:
             "with '.jpeg' or '.png' extension. As another example, "
             "--exclude='^tmp/' excludes all files in the 'tmp/' directory and "
             "its subdirectories, however, files in 'data/tmp/' will not be excluded. "
+            "For example, '^tmp/' also matches './tmp/file.txt'. "
             "On Windows, '/' in the regular expression matches both '/' and '\\' in the path."
         ),
         required=False,
